@@ -41,7 +41,14 @@ public class FamiliersClientTest implements FabricClientGameTest {
 			serveur.runCommand("gamemode survival @a");
 			context.getInput().pressKey(FamiliersClient.fiche);
 			context.waitForScreen(EcranChoix.class);
-			context.clickScreenButton("espece.familiers_mythiques.dragon.nom");
+			double[] carte = context.computeOnClient(c -> {
+				var widget = (net.minecraft.client.gui.components.AbstractWidget) c.screen.children().getFirst();
+				double echelle = c.getWindow().getGuiScale();
+				return new double[] {(widget.getX() + 20) * echelle, (widget.getY() + 20) * echelle};
+			});
+			context.getInput().setCursorPos(carte[0], carte[1]);
+			context.waitTick();
+			context.getInput().pressMouse(0);
 			context.waitTicks(3);
 			context.takeScreenshot("02_choix_dragon");
 			context.clickScreenButton("ecran.familiers_mythiques.confirmer");
