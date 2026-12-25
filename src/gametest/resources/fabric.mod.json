@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "familiers_mythiques_test",
+  "version": "1.0.0",
+  "name": "Tests de Familiers Mythiques",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-client-gametest": ["fr.familiersmythiques.test.FamiliersClientTest"]
+  },
+  "depends": { "familiers_mythiques": "*" }
+}

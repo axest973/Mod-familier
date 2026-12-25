@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "familiers_mythiques",
+  "version": "${version}",
+  "name": "Familiers Mythiques",
+  "description": "Un familier légendaire par joueur : choisis ton œuf, élève-le, gagne son affection et chevauche-le.",
+  "authors": ["axest973"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["fr.familiersmythiques.FamiliersMythiques"],
+    "client": ["fr.familiersmythiques.client.FamiliersClient"]
+  },
+  "mixins": ["familiers_mythiques.mixins.json"],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~26.1.2",
+    "java": ">=25",
+    "fabric-api": "*"
+  }
+}
