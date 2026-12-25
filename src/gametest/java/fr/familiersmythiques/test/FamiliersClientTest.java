@@ -293,6 +293,11 @@ public class FamiliersClientTest implements FabricClientGameTest {
 			serveur.runOnServer(s -> verifier(joueur(s).getVehicle() == familier(s), "desarconne sous l'eau"));
 
 			// Nether en selle : un seul familier, aux cotes du joueur
+			serveur.runCommand("gamemode creative @p");
+			serveur.runCommand("execute in minecraft:the_nether run forceload add -16 -16 15 15");
+			context.waitTicks(60);
+			serveur.runCommand("execute in minecraft:the_nether run fill -6 99 -6 6 106 6 minecraft:air");
+			serveur.runCommand("execute in minecraft:the_nether run fill -7 98 -7 7 98 7 minecraft:obsidian");
 			serveur.runCommand("execute in minecraft:the_nether run tp @p 0 100 0");
 			context.waitTicks(160);
 			serveur.runOnServer(s -> {

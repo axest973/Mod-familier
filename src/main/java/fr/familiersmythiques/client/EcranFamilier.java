@@ -175,7 +175,7 @@ public class EcranFamilier extends Screen {
 			cy += 9;
 		}
 
-		int bas = EcranChoix.details(graphiques, espece, x + 8, y + 95, LARGEUR - 16);
+		int bas = EcranChoix.details(graphiques, espece, x + 8, y + 101, LARGEUR - 16);
 		Component monture = Component.translatable(espece.cle("monture"));
 		graphiques.text(this.font, stade == Stade.ADULTE ? monture : texte("monture_verrou", monture), x + 8, bas,
 				stade == Stade.ADULTE ? 0xFF9AD8FF : 0xFF8888A0, true);
