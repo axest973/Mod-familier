@@ -135,9 +135,8 @@ public class EcranFamilier extends Screen {
 		int y = haut();
 		Familier familier = FamiliersClient.familier(this.minecraft);
 		if (familier != null) {
-			int taille = Math.round(30 / (0.4F + 0.6F * familier.getScale()));
 			InventoryScreen.extractEntityInInventoryFollowsMouse(graphiques, x + 6, y + 6, x + 86, y + 90,
-					taille, 0.0625F, sourisX, sourisY, familier);
+					26, 0.0625F, sourisX, sourisY, familier);
 		} else {
 			graphiques.pose().pushMatrix();
 			graphiques.pose().translate(x + 22, y + 24);

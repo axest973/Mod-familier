@@ -29,7 +29,15 @@ public class FamiliersClientTest implements FabricClientGameTest {
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		MixinEnvironment.getCurrentEnvironment().audit();
+		context.runOnClient(c -> {
+			c.options.languageCode = "fr_fr";
+			c.getLanguageManager().setSelected("fr_fr");
+			c.reloadResourcePacks();
+		});
+		context.waitTicks(100);
+		net.fabricmc.fabric.api.client.gametest.v1.world.TestWorldSave sauvegarde;
 		try (TestSingleplayerContext monde = context.worldBuilder().create()) {
+			sauvegarde = monde.getWorldSave();
 			var serveur = monde.getServer();
 			context.waitForScreen(EcranChoix.class);
 			context.waitTicks(5);
@@ -215,13 +223,128 @@ public class FamiliersClientTest implements FabricClientGameTest {
 				});
 				context.waitTicks(40);
 			}
+			// L'oeuf est refuse par un coffre
+			serveur.runOnServer(s -> {
+				var coffre = new net.minecraft.world.inventory.Slot(new net.minecraft.world.SimpleContainer(27), 0, 0, 0);
+				verifier(!coffre.mayPlace(new ItemStack(Contenu.OEUFS.get(Espece.TORTUE))), "un coffre accepte l'oeuf");
+				verifier(coffre.mayPlace(new ItemStack(Items.BEEF)), "le coffre refuse tout");
+			});
+
+			// Attaque sur un vrai monstre, vache epargnee
+			serveur.runOnServer(s -> {
+				reincarner(s, Espece.DRAGON);
+				Gestion.modifier(joueur(s), b -> b.combat = false);
+				var p = joueur(s);
+				var zombie = EntityType.ZOMBIE.create(s.overworld(), EntitySpawnReason.COMMAND);
+				var vache = EntityType.COW.create(s.overworld(), EntitySpawnReason.COMMAND);
+				double a = Math.toRadians(p.getYRot());
+				zombie.setNoAi(true);
+				vache.setNoAi(true);
+				zombie.snapTo(p.getX() - Math.sin(a) * 4, p.getY(), p.getZ() + Math.cos(a) * 4);
+				vache.snapTo(p.getX() - Math.sin(a) * 5, p.getY(), p.getZ() + Math.cos(a) * 5);
+				s.overworld().addFreshEntity(zombie);
+				s.overworld().addFreshEntity(vache);
+				verifier(Competences.lancer(p), "souffle refuse");
+				verifier(zombie.getHealth() < 20 && zombie.isOnFire(), "le souffle ne touche pas le zombie");
+				verifier(!vache.isOnFire() && vache.getHealth() == vache.getMaxHealth(), "le souffle touche une vache");
+				zombie.discard();
+				vache.discard();
+			});
+
+			// Vrai clic droit pour monter
+			context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
+			serveur.runOnServer(s -> {
+				Gestion.basculerAssis(joueur(s));
+				joueur(s).getInventory().setSelectedSlot(8);
+				joueur(s).connection.send(new net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket(8));
+			});
+			context.waitTicks(5);
+			serveur.runOnServer(s -> {
+				var p = joueur(s);
+				double a = Math.toRadians(p.getYRot());
+				familier(s).teleportTo(p.getX() - Math.sin(a) * 2, p.getY(), p.getZ() + Math.cos(a) * 2);
+			});
+			context.waitTicks(5);
+			context.runOnClient(c -> c.player.setXRot(20));
+			context.waitTicks(3);
+			context.getInput().pressKey(options -> options.keyUse);
+			context.waitTicks(10);
+			serveur.runOnServer(s -> {
+				verifier(joueur(s).getVehicle() == familier(s), "le clic droit ne fait pas monter");
+				joueur(s).stopRiding();
+			});
+			context.waitTicks(5);
+
+			// Nage a dos de kelpie
+			serveur.runCommand("execute at @p run fill ~-3 ~-1 ~-3 ~3 ~12 ~28 minecraft:water");
+			serveur.runCommand("execute at @p run tp @p ~ ~5 ~ 0 0");
+			serveur.runOnServer(s -> {
+				reincarner(s, Espece.KELPIE);
+				joueur(s).startRiding(familier(s));
+			});
+			context.waitTicks(15);
+			context.runOnClient(c -> c.options.setCameraType(CameraType.THIRD_PERSON_BACK));
+			double nage = context.computeOnClient(c -> c.player.getZ());
+			context.getInput().holdKeyFor(options -> options.keyUp, 20);
+			context.takeScreenshot("15_nage");
+			double parcouru = context.computeOnClient(c -> c.player.getZ()) - nage;
+			System.out.printf("[TEST] nage : %.1f blocs%n", parcouru);
+			verifier(parcouru > 5, "le kelpie nage mal " + parcouru);
+			serveur.runOnServer(s -> verifier(joueur(s).getVehicle() == familier(s), "desarconne sous l'eau"));
+
+			// Nether en selle : un seul familier, aux cotes du joueur
+			serveur.runCommand("execute in minecraft:the_nether run tp @p 0 100 0");
+			context.waitTicks(160);
+			serveur.runOnServer(s -> {
+				verifier(familier(s) != null && familier(s).level() == joueur(s).level(), "familier reste dans l'autre monde");
+				verifier(corps(s) == 1, "familiers en double au Nether : " + corps(s));
+				joueur(s).stopRiding();
+			});
+			serveur.runCommand("gamemode creative @p");
+			serveur.runCommand("execute in minecraft:overworld run tp @p 60 -60 60 0 10");
+			context.waitTicks(80);
+			serveur.runOnServer(s -> {
+				verifier(corps(s) == 1, "familiers en double au retour : " + corps(s));
+				Gestion.renommer(joueur(s), "Brume");
+				verifier(joueur(s).startRiding(familier(s)), "ne remonte pas");
+			});
+			context.waitTicks(10);
 			context.runOnClient(c -> c.options.setCameraType(CameraType.FIRST_PERSON));
 			context.getInput().pressKey(FamiliersClient.fiche);
 			context.waitForScreen(EcranFamilier.class);
 			context.waitTicks(5);
 			context.takeScreenshot("20_fiche_adulte");
 			context.runOnClient(c -> c.screen.onClose());
+			context.waitTicks(5);
 		}
+
+		// Reconnexion apres avoir quitte en selle
+		try (TestSingleplayerContext monde = sauvegarde.open()) {
+			context.waitTicks(140);
+			monde.getServer().runOnServer(s -> {
+				verifier(donnees(s) != null && donnees(s).nom().equals("Brume") && donnees(s).stade() == Stade.ADULTE,
+						"progression perdue a la reconnexion");
+				verifier(familier(s) != null && corps(s) == 1, "familiers apres reconnexion : " + corps(s));
+				verifier(oeufs(s) == 1, "oeufs apres reconnexion");
+			});
+			verifier(context.computeOnClient(c -> c.screen == null), "le choix est repropose");
+			System.out.println("[TEST] reconnexion ok");
+		}
+	}
+
+	private static void reincarner(MinecraftServer serveur, Espece espece) {
+		joueur(serveur).setAttached(Contenu.DONNEES, Donnees.nouvelles(espece).avec(b -> b.xp = Stade.ADULTE.xp));
+		Gestion.utiliserOeuf(joueur(serveur), espece);
+	}
+
+	private static int corps(MinecraftServer serveur) {
+		int total = 0;
+		for (var monde : serveur.getAllLevels()) {
+			for (var entite : monde.getAllEntities()) {
+				total += entite instanceof Familier ? 1 : 0;
+			}
+		}
+		return total;
 	}
 
 	private static ServerPlayer joueur(MinecraftServer serveur) {
