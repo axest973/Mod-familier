@@ -275,7 +275,7 @@ public class Familier extends TamableAnimal {
 	}
 
 	@Override
-	protected boolean shouldDropExperience() {
+	public boolean shouldDropExperience() {
 		return false;
 	}
 
